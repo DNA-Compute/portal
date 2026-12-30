@@ -438,7 +438,6 @@ export async function validateReferralCode(
 ): Promise<{
   valid: boolean;
   error?: string;
-  referrerEmail?: string;
 }> {
   const settings = getReferralSettings();
 
@@ -467,22 +466,8 @@ export async function validateReferralCode(
     }
   }
 
-  // Get referrer email for display
-  const stripe = await getStripe();
-  let referrerEmail = "A friend";
-  try {
-    const customer = await stripe.customers.retrieve(
-      referralCode.stripeCustomerId
-    );
-    if (customer && !customer.deleted && "email" in customer) {
-      cacheCustomer(customer as Stripe.Customer).catch(() => {});
-      referrerEmail = customer.email || "A friend";
-    }
-  } catch {
-    // Ignore
-  }
-
-  return { valid: true, referrerEmail };
+  // Never return who owns the code: codes are guessable, so that leaks customer emails.
+  return { valid: true };
 }
 
 // Re-export types
