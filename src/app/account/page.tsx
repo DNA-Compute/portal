@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { captureUtm, getUtmData, clearUtmData } from "@/lib/utm";
 import { getSessionId } from "@/lib/tracker";
 import { getBrandName, getLogoUrl, getAppUrl } from "@/lib/branding-client";
@@ -83,6 +84,8 @@ function AccountContent() {
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -105,6 +108,7 @@ function AccountContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
+          ...(turnstileToken ? { turnstileToken } : {}),
           ...(urlInviteToken ? { inviteToken: urlInviteToken } : {}),
           ...(nextDest ? { next: nextDest } : {}),
           ...(mode === "signup" && {
@@ -149,6 +153,8 @@ function AccountContent() {
       setError("Failed to process request");
     } finally {
       setLoading(false);
+      setTurnstileToken("");
+      setTurnstileKey((k) => k + 1);
     }
   }
 
@@ -347,13 +353,15 @@ function AccountContent() {
                     </>
                   )}
 
+                  {TURNSTILE_SITE_KEY && <Turnstile key={turnstileKey} onToken={setTurnstileToken} />}
+
                   {error && (
                     <p className="account-error">{error}</p>
                   )}
 
                   <button
                     type="submit"
-                    disabled={loading || (mode === "signup" && !termsAccepted)}
+                    disabled={loading || (mode === "signup" && !termsAccepted) || (!!TURNSTILE_SITE_KEY && !turnstileToken)}
                     className="account-submit"
                   >
                     {loading ? (

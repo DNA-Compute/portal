@@ -10,6 +10,7 @@ import {
 } from "@/lib/hostedai";
 import { getBrandName } from "@/lib/branding";
 import { sendLoginEmailForCustomer } from "@/lib/customer-login-email";
+import { verifyTurnstile, TURNSTILE_ERROR } from "@/lib/turnstile";
 import crypto from "crypto";
 
 function generateSecurePassword(): string {
@@ -32,11 +33,16 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { email, inviteToken, next } = (await request.json()) as {
+    const { email, inviteToken, next, turnstileToken } = (await request.json()) as {
       email?: string;
       inviteToken?: string;
       next?: string;
+      turnstileToken?: string;
     };
+
+    if (!(await verifyTurnstile(turnstileToken))) {
+      return NextResponse.json({ error: TURNSTILE_ERROR }, { status: 403 });
+    }
 
     if (!email) {
       return NextResponse.json(

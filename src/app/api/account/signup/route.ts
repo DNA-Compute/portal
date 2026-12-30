@@ -22,6 +22,7 @@ import { getBrandName, getDashboardUrl, getCompanyName } from "@/lib/branding";
 import { sendLoginEmailForCustomer } from "@/lib/customer-login-email";
 import { isBlockedDomain } from "@/lib/email-blocklist";
 import { embargoCheck } from "@/lib/embargo";
+import { verifyTurnstile, TURNSTILE_ERROR } from "@/lib/turnstile";
 import crypto from "crypto";
 
 const FREE_TRIAL_TOKENS = 10000;
@@ -160,8 +161,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { email, termsAccepted, gpu, plan, utm, sessionId, inviteToken, next } =
+    const { email, termsAccepted, gpu, plan, utm, sessionId, inviteToken, next, turnstileToken } =
       await request.json();
+
+    if (!(await verifyTurnstile(turnstileToken))) {
+      return NextResponse.json({ error: TURNSTILE_ERROR }, { status: 403 });
+    }
+
     // PA-175: when arriving here from /invite/<token>, the invitation
     // token rides through so the dashboard can surface the Accept modal.
     const inviteSuffix =

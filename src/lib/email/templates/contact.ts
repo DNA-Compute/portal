@@ -65,10 +65,8 @@ Sent from ${getBrandName()} contact form`;
     text: fallbackText,
   });
 
-  const recipients = [getSupportEmail(), "hello@hosted.ai"].join(", ");
-
   await sendEmailDirect({
-    to: recipients,
+    to: getSupportEmail(),
     reply_to: email,
     subject: template.subject,
     html: template.html,

@@ -3,4 +3,3 @@
 
 export default {};
 export function syncCustomerToPipedrive(..._args: unknown[]) { return undefined as any; }
-export function syncContactLeadToPipedrive(..._args: unknown[]) { return undefined as any; }
